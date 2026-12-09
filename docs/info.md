@@ -1,20 +1,17 @@
-<!---
-
-This file is used to generate your project datasheet. Please fill in the information below and delete any unused
-sections.
-
-You can also include images in this folder and reference them in the markdown. Each image must be less than
-512 kb in size, and the combined size of all images must be less than 1 MB.
--->
-
 ## How it works
 
-Explain how your project works
+This baseline project exercises the Tiny Tapeout ASIC flow using the original combinational 8-bit adder. It is not yet an SPI controller.
+
+The circuit adds the unsigned inputs ui_in[7:0] and uio_in[7:0]. The output uo_out[7:0] contains the low eight bits of the sum, so addition wraps modulo 256. All bidirectional pins are configured as inputs. The adder does not use the clock or reset.
 
 ## How to test
 
-Explain how to use your project
+For simulation, activate the project Python environment, change into the test directory, and run make -B. Then run python -m cocotb_tools.check_results results.xml.
+
+The supplied cocotb test enables the design, applies reset, drives ui_in to 20 and uio_in to 30, and checks that uo_out equals 50. Other useful checks are 0 + 0 = 0 and 255 + 1 = 0 because the output is eight bits wide.
+
+On hardware, select the design, drive the two input bytes, and observe the output byte. There is no clock-frequency requirement for this combinational baseline.
 
 ## External hardware
 
-List external hardware used in your project (e.g. PMOD, LED display, etc), if any
+No external hardware is required for simulation. Hardware testing requires the Tiny Tapeout demo board and a way to drive and observe the digital pins.
