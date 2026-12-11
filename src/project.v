@@ -1,11 +1,11 @@
 /*
- * Copyright (c) 2024 Your Name
+ * Copyright (c) 2026 Mohit Sharma
  * SPDX-License-Identifier: Apache-2.0
  */
 
 `default_nettype none
 
-module tt_um_example (
+module tt_um_m_ohitt_spi (
     input  wire [7:0] ui_in,    // Dedicated inputs
     output wire [7:0] uo_out,   // Dedicated outputs
     input  wire [7:0] uio_in,   // IOs: Input path
@@ -15,13 +15,52 @@ module tt_um_example (
     input  wire       clk,      // clock
     input  wire       rst_n     // reset_n - low to reset
 );
+  spi_master #(
+        .CLK_DIV(4)
+    ) spi_module (
 
-  // All output pins must be assigned. If not used, assign to 0.
-  assign uo_out  = ui_in + uio_in;  // Example: ou_out is the sum of ui_in and uio_in
-  assign uio_out = 0;
-  assign uio_oe  = 0;
+        // System interface
+        .clk       (clk),
+        .reset_n   (rst_n),
 
-  // List all unused inputs to prevent warnings
-  wire _unused = &{ena, clk, rst_n, 1'b0};
+        // Host interface
+        .start     (uio_in[0]),
+        .tx_data   (ui_in),
+        .rx_data   (uo_out),
+        .busy      (uio_out[5]),
+        .done      (uio_out[6]),
+
+        // SPI interface
+        .miso      (uio_in[1]),
+        .mosi      (uio_out[2]),
+        .sclk      (uio_out[3]),
+        .cs_n      (uio_out[4])
+    );
+
+     // ==========================================
+    // 2. BIDIRECTIONAL PIN CONFIGURATION
+    // ==========================================
+
+    // 0 = Input
+    // 1 = Output
+    assign uio_oe = 8'b01111100;
+
+
+    // ==========================================
+    // 3. UNUSED OUTPUT CONNECTIONS
+    // ==========================================
+
+    assign uio_out[0] = 1'b0;
+    assign uio_out[1] = 1'b0;
+    assign uio_out[7] = 1'b0;
+
+
+    // ==========================================
+    // 4. UNUSED INPUT SIGNALS
+    // ==========================================
+
+    wire _unused = &{ena, uio_in[7:2], 1'b0}; //Tiny Tapeout convention
+
 
 endmodule
+`default_nettype wire

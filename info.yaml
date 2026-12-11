@@ -1,42 +1,65 @@
+
 # Tiny Tapeout project information
+
 project:
-  title: "ASIC flow baseline adder"
+  title: "8-bit Full-Duplex SPI Master"
   author: "Mohit Sharma"
   discord: ""
-  description: "Combinational 8-bit adder for learning the RTL-to-GDS flow"
+
+  description: "8-bit MSB-first SPI master supporting Mode 0 full-duplex communication"
+
   language: "Verilog"
-  clock_hz: 0
+
+  # Intended system clock frequency: 10 MHz
+  clock_hz: 10000000
+
   tiles: "1x1"
-  top_module: "tt_um_example"
+
+  top_module: "tt_um_m_ohitt_spi"
+
   source_files:
     - "project.v"
+    - "spi_master.v"
 
-# Pin labels describe the existing adder, not the future SPI controller.
+
+# Physical pin descriptions
+
 pinout:
-  ui[0]: "A[0]"
-  ui[1]: "A[1]"
-  ui[2]: "A[2]"
-  ui[3]: "A[3]"
-  ui[4]: "A[4]"
-  ui[5]: "A[5]"
-  ui[6]: "A[6]"
-  ui[7]: "A[7]"
-  uo[0]: "SUM[0]"
-  uo[1]: "SUM[1]"
-  uo[2]: "SUM[2]"
-  uo[3]: "SUM[3]"
-  uo[4]: "SUM[4]"
-  uo[5]: "SUM[5]"
-  uo[6]: "SUM[6]"
-  uo[7]: "SUM[7]"
-  uio[0]: "B[0] (input)"
-  uio[1]: "B[1] (input)"
-  uio[2]: "B[2] (input)"
-  uio[3]: "B[3] (input)"
-  uio[4]: "B[4] (input)"
-  uio[5]: "B[5] (input)"
-  uio[6]: "B[6] (input)"
-  uio[7]: "B[7] (input)"
+
+  # Dedicated inputs: Transmit byte
+
+  ui[0]: "TX_DATA[0]"
+  ui[1]: "TX_DATA[1]"
+  ui[2]: "TX_DATA[2]"
+  ui[3]: "TX_DATA[3]"
+  ui[4]: "TX_DATA[4]"
+  ui[5]: "TX_DATA[5]"
+  ui[6]: "TX_DATA[6]"
+  ui[7]: "TX_DATA[7]"
+
+  # Dedicated outputs: Received byte
+
+  uo[0]: "RX_DATA[0]"
+  uo[1]: "RX_DATA[1]"
+  uo[2]: "RX_DATA[2]"
+  uo[3]: "RX_DATA[3]"
+  uo[4]: "RX_DATA[4]"
+  uo[5]: "RX_DATA[5]"
+  uo[6]: "RX_DATA[6]"
+  uo[7]: "RX_DATA[7]"
+
+  # Bidirectional GPIOs
+
+  uio[0]: "START (input)"
+  uio[1]: "MISO (input)"
+  uio[2]: "MOSI (output)"
+  uio[3]: "SCLK (output)"
+  uio[4]: "CS_N (output)"
+  uio[5]: "BUSY (output)"
+  uio[6]: "DONE (output)"
+  uio[7]: ""
+
 
 # Do not change the schema version.
+
 yaml_version: 6
