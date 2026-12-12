@@ -1,42 +1,58 @@
 ![](../../workflows/gds/badge.svg) ![](../../workflows/docs/badge.svg) ![](../../workflows/test/badge.svg) ![](../../workflows/fpga/badge.svg)
 
-# Tiny Tapeout Verilog Project Template
+# 8-bit Mode 0 SPI master for Tiny Tapeout
 
-- [Read the documentation for project](docs/info.md)
+This project is an 8-bit, MSB-first, full-duplex SPI master built with the [Tiny Tapeout IHP Verilog template](https://github.com/TinyTapeout/ttihp-verilog-template). SCLK idles low. MOSI and MISO are sampled on rising SCLK edges and outgoing data changes after falling edges.
 
-## What is Tiny Tapeout?
+A host presents the transmit byte on `ui_in[7:0]` and pulses START (`uio_in[0]`) for **one `clk` cycle** while BUSY is low. START must meet `clk` setup and hold timing. There is **no input synchronizer or FIFO**. The transmit byte is captured when START is accepted; START while BUSY is high is ignored, not queued. On completion, the received byte appears on `uo_out[7:0]`, BUSY falls, and DONE pulses for one `clk` cycle. RX remains available until the next completed transfer or reset.
 
-Tiny Tapeout is an educational project that aims to make it easier and cheaper than ever to get your digital and analog designs manufactured on a real chip.
+The design's `CLK_DIV` is 4. Each SCLK half-period is four system-clock cycles, giving 1.25 MHz SCLK at the intended 10 MHz system clock.
 
-To learn more and get started, visit https://tinytapeout.com.
+## Pin map
 
-## Set up your Verilog project
+| Tiny Tapeout pins | Function | Direction |
+| --- | --- | --- |
+| `ui_in[7:0]` | Transmit byte | Input |
+| `uo_out[7:0]` | Received byte | Output |
+| `uio[0]` | START | Input |
+| `uio[1]` | MISO | Input |
+| `uio[2]` | MOSI | Output |
+| `uio[3]` | SCLK | Output |
+| `uio[4]` | CS_N | Output |
+| `uio[5]` | BUSY | Output |
+| `uio[6]` | DONE | Output |
+| `uio[7]` | Unused | Input |
 
-1. Add your Verilog files to the `src` folder.
-2. Edit the [info.yaml](info.yaml) and update information about your project, paying special attention to the `source_files` and `top_module` properties. If you are upgrading an existing Tiny Tapeout project, check out our [online info.yaml migration tool](https://tinytapeout.github.io/tt-yaml-upgrade-tool/).
-3. Edit [docs/info.md](docs/info.md) and add a description of your project.
-4. Adapt the testbench to your design. See [test/README.md](test/README.md) for more information.
+`uio_oe` is `8'b01111100`, so only bits 2 through 6 drive. YAML `uio` labels describe physical pins; the Verilog `uio_in`, `uio_out`, and `uio_oe` buses implement input, output, and direction. This mapping differs from [Tiny Tapeout's recommended SPI Pmod arrangement](https://tinytapeout.com/specs/pinouts/); external hardware must be wired to this project's map.
 
-The GitHub action will automatically build the ASIC files using [LibreLane](https://www.zerotoasiccourse.com/terminology/librelane/).
+## Files and verification
 
-## Enable GitHub actions to build the results page
+| Path | Purpose |
+| --- | --- |
+| `src/spi_master.v` | SPI controller RTL |
+| `src/project.v` | Tiny Tapeout wrapper and pin mapping |
+| `src/config.json` | Physical flow settings; 100 ns clock period |
+| `info.yaml` | Project metadata and pin labels |
+| `spi_test/` | Standalone cocotb verification |
+| `test/` | Top-level cocotb verification |
+| `docs/info.md` | Operation and hardware test guide |
 
-- [Enabling GitHub Pages](https://tinytapeout.com/faq/#my-github-action-is-failing-on-the-pages-part)
+Install Icarus Verilog and the Python packages in `test/requirements.txt`, then activate that Python environment. From the project root:
 
-## Resources
+```sh
+cd spi_test
+make -B
+python -m cocotb_tools.check_results results.xml
 
-- [FAQ](https://tinytapeout.com/faq/)
-- [Digital design lessons](https://tinytapeout.com/digital_design/)
-- [Learn how semiconductors work](https://tinytapeout.com/siliwiz/)
-- [Join the community](https://tinytapeout.com/discord)
-- [Build your design locally](https://www.tinytapeout.com/guides/local-hardening/)
+cd ../test
+make -B
+python -m cocotb_tools.check_results results.xml
+```
 
-## What next?
+Each suite has seven tests: reset/idle, full duplex, data patterns, consecutive transfers, START while busy, reset during transfer, and seeded random transfers. The integration suite also checks pin directions. See [test/README.md](test/README.md) for gate-level simulation after hardening.
 
-- [Submit your design to the next shuttle](https://app.tinytapeout.com/).
-- Edit [this README](README.md) and explain your design, how it works, and how to test it.
-- Share your project on your social network of choice:
-  - LinkedIn [#tinytapeout](https://www.linkedin.com/search/results/content/?keywords=%23tinytapeout) [@TinyTapeout](https://www.linkedin.com/company/100708654/)
-  - Mastodon [#tinytapeout](https://chaos.social/tags/tinytapeout) [@matthewvenn](https://chaos.social/@matthewvenn)
-  - X (formerly Twitter) [#tinytapeout](https://twitter.com/hashtag/tinytapeout) [@tinytapeout](https://twitter.com/tinytapeout)
-  - Bluesky [@tinytapeout.com](https://bsky.app/profile/tinytapeout.com)
+## GDS build and submission
+
+The repository's GitHub Actions workflows run RTL tests, build GDS with LibreLane, run Tiny Tapeout precheck and gate-level tests, and publish a viewer. Review results for the exact commit. For a local build, use the [Tiny Tapeout local hardening guide](https://tinytapeout.com/guides/local-hardening/) and match the PDK and LibreLane version from `.github/workflows/gds.yaml`.
+
+The top module is `tt_um_m_ohitt_spi`. Keep that name aligned in `src/project.v`, `info.yaml`, and `test/tb.v`. More usage details are in [docs/info.md](docs/info.md).
